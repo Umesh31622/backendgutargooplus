@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
@@ -15,7 +14,6 @@ const Dynamic = require("./routes/Dynamic");
 const section = require("./routes/Section");
 const operatorRoutes = require("./routes/operatorRoutes");
 
-
 // MODELS
 const Transaction = require("./models/Transactions");
 
@@ -23,31 +21,41 @@ const app = express();
 const PORT = process.env.PORT || 9000;
 
 /* ===============================
-   CORS CONFIG (LOCAL + PROD SAFE)
+   CORS CONFIG (LOCAL + PROD + RENDER)
 ================================ */
 const allowedOrigins = [
   "http://localhost:3000",
   "http://127.0.0.1:3000",
-   "https://admin.gutargooplus.com",
-
+  "https://admin.gutargooplus.com",
+  "https://backendgutargooplus.onrender.com",
 ];
 
-app.use(cors({
-  origin: function (origin, callback) {
-    if (!origin) return callback(null, true); // Postman / server calls
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    return callback(new Error("CORS not allowed"));
-  },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
-  allowedHeaders: ["Content-Type", "Authorization"]
-}));
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      if (!origin) return callback(null, true); // Allow mobile apps / Postman / server calls
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("CORS not allowed: " + origin));
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
 
+// Preflight
+app.options("*", cors());
+
+/* ===============================
+   JSON + FORM
+================================ */
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
 app.use("/api/operator", operatorRoutes);
+
 /* ===============================
    ROOT & HEALTH ROUTES
 ================================ */
@@ -55,7 +63,7 @@ app.get("/", (req, res) => {
   res.json({
     status: "GutargooPlus Backend is running 🚀",
     uptime: process.uptime(),
-    timestamp: new Date()
+    timestamp: new Date(),
   });
 });
 
@@ -64,12 +72,12 @@ app.get("/health", (req, res) => {
 });
 
 /* ===============================
-   DATABASE CONNECT
+   DB CONNECT
 ================================ */
 connectDB();
 
 /* ===============================
-   START CRON JOBS (AFTER DB READY)
+   CRON START AFTER DB
 ================================ */
 let cronStarted = false;
 
@@ -93,7 +101,7 @@ app.use("/api/common", Dynamic);
 app.use("/api/sections", section);
 
 /* ===============================
-   TEST / STATIC FILES
+   TEST / STATIC FILE SERVING
 ================================ */
 app.get("/testing", (req, res) => {
   res.sendFile(path.join(__dirname, "testing.html"));
@@ -120,13 +128,13 @@ app.get("/api/transactions", async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Transactions fetched successfully",
-      data: transactions
+      data: transactions,
     });
   } catch (error) {
     console.error("Transaction error:", error);
     res.status(500).json({
       success: false,
-      message: "Internal Server Error"
+      message: "Internal Server Error",
     });
   }
 });
